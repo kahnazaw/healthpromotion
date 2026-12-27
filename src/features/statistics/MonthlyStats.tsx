@@ -1,8 +1,6 @@
-import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { useEffect, useState } from "react";
+import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { toast } from "sonner";
-import { Id } from "@convex/_generated/dataModel";
 
 // هيكل البيانات الإحصائية
 interface StatsData {
@@ -115,9 +113,10 @@ export default function MonthlyStats() {
   );
 
   const createOrUpdate = useMutation(api.monthlyStats.createOrUpdate);
+  const submit = useMutation(api.monthlyStats.submit);
 
   // تهيئة البيانات
-  const [statsData, setStatsData] = useState<StatsData>(() => {
+  const emptyStats = (): StatsData => {
     const initialData: StatsData = {};
     Object.entries(CATEGORIES).forEach(([catKey, category]) => {
       initialData[catKey] = {};
@@ -131,19 +130,19 @@ export default function MonthlyStats() {
       });
     });
     return initialData;
-  });
+  };
+  const [statsData, setStatsData] = useState<StatsData>(emptyStats);
 
-  // تحميل البيانات الموجودة
-  useState(() => {
-    if (existingStats?.data) {
-      try {
-        const parsed = JSON.parse(existingStats.data);
-        setStatsData(parsed);
-      } catch (e) {
-        console.error("Error parsing stats data:", e);
-      }
+  // عرض البيانات المحفوظة عند تغيير المركز أو الفترة، حتى لا يستبدلها الحفظ بأصفار
+  useEffect(() => {
+    let saved: Partial<StatsData> = {};
+    try {
+      saved = existingStats ? JSON.parse(existingStats.data) : {};
+    } catch {
+      toast.error("تعذّر قراءة الإحصائيات المحفوظة");
     }
-  });
+    setStatsData({ ...emptyStats(), ...saved } as StatsData);
+  }, [existingStats, selectedCenter, selectedMonth, selectedYear]);
 
   const handleInputChange = (
     category: string,
@@ -164,20 +163,24 @@ export default function MonthlyStats() {
     }));
   };
 
-  const handleSave = async () => {
+  const isApproved = existingStats?.status === "approved";
+  const isLoadingStats = selectedCenter !== null && existingStats === undefined;
+
+  const handleSave = async (send: boolean) => {
     if (!selectedCenter) {
       toast.error("يرجى اختيار المركز الصحي");
       return;
     }
 
     try {
-      await createOrUpdate({
+      const id = await createOrUpdate({
         month: selectedMonth,
         year: selectedYear,
         healthCenterId: selectedCenter,
         data: JSON.stringify(statsData),
       });
-      toast.success("تم حفظ الإحصائيات بنجاح");
+      if (send) await submit({ id });
+      toast.success(send ? "تم إرسال الإحصائيات للمراجعة" : "تم حفظ الإحصائيات بنجاح");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "حدث خطأ أثناء الحفظ");
     }
@@ -331,12 +334,30 @@ export default function MonthlyStats() {
           </div>
 
           <div className="p-6 bg-gray-50 border-t border-gray-200">
-            <button
-              onClick={handleSave}
-              className="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-xl hover:shadow-lg transition-all"
-            >
-              💾 حفظ الإحصائيات
-            </button>
+            {isApproved && (
+              <p className="mb-3 text-start text-green-700 font-medium">✅ تمت الموافقة على إحصائيات هذا الشهر</p>
+            )}
+            {existingStats?.status === "rejected" && (
+              <p className="mb-3 text-start text-red-700 font-medium">
+                رُفضت الإحصائيات{existingStats.reviewNotes ? `: ${existingStats.reviewNotes}` : ""}. عدّلها وأرسلها مجدداً.
+              </p>
+            )}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={() => void handleSave(false)}
+                disabled={isLoadingStats || isApproved}
+                className="flex-1 px-6 py-3 bg-gray-200 text-gray-800 font-semibold rounded-xl hover:bg-gray-300 transition-all disabled:opacity-50"
+              >
+                💾 حفظ
+              </button>
+              <button
+                onClick={() => void handleSave(true)}
+                disabled={isLoadingStats || isApproved}
+                className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-xl hover:shadow-lg transition-all disabled:opacity-50"
+              >
+                📤 حفظ وإرسال للمراجعة
+              </button>
+            </div>
           </div>
         </div>
       )}

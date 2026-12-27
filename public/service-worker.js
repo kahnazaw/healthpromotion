@@ -53,6 +53,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Never store account data on the device
+  if (new URL(event.request.url).pathname.startsWith('/api/')) {
+    return;
+  }
+
   // Pages come from the network first, so a new release shows at once
   if (event.request.mode === 'navigate') {
     event.respondWith(fetch(event.request).catch(() => caches.match('/index.html')));

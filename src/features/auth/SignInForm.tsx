@@ -1,232 +1,78 @@
-"use client";
-import Logo from "@/shared/components/Logo";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/api";
+import Logo from "@/shared/components/Logo";
 
-/**
- * PROTECTED TEMPLATE COMPONENT
- *
- * This authentication form uses locked template styling:
- * - Blue gradient (#3B82F6 to #2563EB) for buttons and accents
- * - Centered compact layout (max-width: 28rem)
- * - White card with subtle shadow
- *
- * Design analysis from uploaded images does NOT apply to this component.
- * DO NOT modify styling to match user designs - auth must remain consistent.
- */
+const INPUT =
+  "w-full px-4 py-3 rounded-lg bg-white border border-gray-200 shadow-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100";
+const LABEL = "block text-sm font-medium text-gray-700 mb-2 text-start";
+
 export function SignInForm() {
-  const { signIn } = useAuthActions();
-  const [flow, setFlow] = useState<"signIn" | "signUp">("signIn");
+  const { signIn, signUp } = useAuth();
+  const [isNew, setIsNew] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const value = (key: string) => String(form.get(key) ?? "");
+    setSubmitting(true);
+    try {
+      const credentials = { email: value("email"), password: value("password") };
+      await (isNew ? signUp({ name: value("name"), ...credentials }) : signIn(credentials));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "حدث خطأ");
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <div
-      className="flex items-center justify-center relative min-h-screen"
-      style={{
-        maxWidth: '100vw',
-        overflow: 'hidden',
-        padding: '1rem'
-      }}
-    >
-      {/* Decorative gradient circles */}
-      <div
-        className="absolute top-0 right-0 w-64 h-64 opacity-10 pointer-events-none"
-        style={{
-          background: 'radial-gradient(circle, #ffffff, transparent)',
-          transform: 'translate(30%, -30%)',
-          filter: 'blur(40px)'
-        }}
-      />
-      <div
-        className="absolute bottom-0 left-0 w-48 h-48 opacity-10 pointer-events-none"
-        style={{
-          background: 'radial-gradient(circle, #ffffff, transparent)',
-          transform: 'translate(-30%, 30%)',
-          filter: 'blur(30px)'
-        }}
-      />
-
-      {/* Auth card */}
-      <div
-        className="w-full rounded-2xl shadow-2xl overflow-hidden relative z-10"
-        style={{
-          maxWidth: '28rem', // 448px - prevents horizontal stretching on desktop
-          margin: '0 auto', // ensures centering even if parent changes
-          background: 'linear-gradient(to bottom, #FFFFFF, #FAFAFA)'
-        }}
-      >
-        <div className="p-4 sm:p-6 md:p-8">
-          {/* شعار دائرة صحة كركوك */}
-          <div className="mb-4 sm:mb-6 text-center">
-            <div className="mx-auto mb-3 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center">
-              <Logo className="w-16 h-16 sm:w-20 sm:h-20 object-contain" />
-            </div>
-            <h1 className="text-base sm:text-lg md:text-xl font-bold mb-1" style={{ color: '#111827' }}>دائرة صحة كركوك - قطاع كركوك الأول</h1>
-            <p className="text-xs hidden sm:block" style={{ color: '#6B7280' }}>برمجة وتصميم: م. صيدلي علاء صالح احمد</p>
-          </div>
-          
-          <h2 className="text-xl sm:text-2xl font-bold mb-2 text-center" style={{ color: '#111827' }}>
-            {flow === "signIn" ? "Welcome Back" : "Create Account"}
-          </h2>
-          <p className="text-sm mb-6 text-center" style={{ color: '#6B7280' }}>
-            {flow === "signIn"
-              ? "Sign in to continue to your account"
-              : "Sign up to get started"}
-          </p>
-
-          <form
-            className="flex flex-col gap-3 sm:gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSubmitting(true);
-              const formData = new FormData(e.target as HTMLFormElement);
-              formData.set("flow", flow);
-              void signIn("password", formData).catch((error) => {
-                let toastTitle = "";
-                if (error.message.includes("InvalidAccountId")) {
-                  toastTitle = "Account not found. Please sign up first.";
-                } else if (error.message.includes("Invalid password")) {
-                  toastTitle = "Invalid password. Please try again.";
-                } else {
-                  toastTitle =
-                    flow === "signIn"
-                      ? "Could not sign in, did you mean to sign up?"
-                      : "Could not sign up, did you mean to sign in?";
-                }
-                toast.error(toastTitle);
-                setSubmitting(false);
-              });
-            }}
-          >
-            <div>
-              <label className="block text-sm font-medium mb-2 text-left" style={{ color: '#374151' }}>
-                Email
-              </label>
-              <input
-                type="email"
-                name="email"
-                placeholder="you@example.com"
-                required
-                className="w-full px-4 py-3 rounded-lg transition-all duration-200 outline-none text-left"
-                style={{
-                  background: '#FFFFFF',
-                  border: '1px solid rgba(229, 231, 235, 0.7)',
-                  boxShadow: '0 2px 4px rgba(0, 0, 0, 0.04)'
-                }}
-                onFocus={(e) => {
-                  e.currentTarget.style.border = '1px solid rgba(59, 130, 246, 0.3)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(59, 130, 246, 0.1)';
-                }}
-                onBlur={(e) => {
-                  e.currentTarget.style.border = '1px solid rgba(229, 231, 235, 0.7)';
-                  e.currentTarget.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.04)';
-                }}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2 text-left" style={{ color: '#374151' }}>
-                Password
-              </label>
-              <input
-                type="password"
-                name="password"
-                placeholder="••••••••"
-                required
-                className="w-full px-4 py-3 rounded-lg transition-all duration-200 outline-none text-left"
-                style={{
-                  background: '#FFFFFF',
-                  border: '1px solid rgba(229, 231, 235, 0.7)',
-                  boxShadow: '0 2px 4px rgba(0, 0, 0, 0.04)'
-                }}
-                onFocus={(e) => {
-                  e.currentTarget.style.border = '1px solid rgba(59, 130, 246, 0.3)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(59, 130, 246, 0.1)';
-                }}
-                onBlur={(e) => {
-                  e.currentTarget.style.border = '1px solid rgba(229, 231, 235, 0.7)';
-                  e.currentTarget.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.04)';
-                }}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full px-4 py-3 rounded-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{
-                background: 'linear-gradient(to right, #3B82F6, #2563EB)',
-                color: '#FFFFFF',
-                boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)',
-                transform: 'translateY(0)'
-              }}
-              onMouseEnter={(e) => {
-                if (!submitting) {
-                  e.currentTarget.style.boxShadow = '0 6px 16px rgba(59, 130, 246, 0.4)';
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                }
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(59, 130, 246, 0.3)';
-                e.currentTarget.style.transform = 'translateY(0)';
-              }}
-            >
-              {submitting ? "Please wait..." : (flow === "signIn" ? "Sign In" : "Sign Up")}
-            </button>
-
-            <div className="text-center text-sm" style={{ color: '#6B7280' }}>
-              <span>
-                {flow === "signIn"
-                  ? "Don't have an account? "
-                  : "Already have an account? "}
-              </span>
-              <button
-                type="button"
-                className="font-medium cursor-pointer transition-colors duration-200"
-                style={{ color: '#3B82F6' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = '#2563EB';
-                  e.currentTarget.style.textDecoration = 'underline';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = '#3B82F6';
-                  e.currentTarget.style.textDecoration = 'none';
-                }}
-                onClick={() => setFlow(flow === "signIn" ? "signUp" : "signIn")}
-              >
-                {flow === "signIn" ? "Sign up" : "Sign in"}
-              </button>
-            </div>
-          </form>
-
-          <div className="flex items-center justify-center my-6">
-            <hr className="grow" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.7)' }} />
-            <span className="mx-4 text-sm" style={{ color: '#9CA3AF' }}>or</span>
-            <hr className="grow" style={{ borderTop: '1px solid rgba(229, 231, 235, 0.7)' }} />
-          </div>
-
-          <button
-            className="w-full px-4 py-3 rounded-lg font-medium transition-all duration-200"
-            style={{
-              background: '#FFFFFF',
-              color: '#374151',
-              border: '1px solid rgba(229, 231, 235, 0.7)',
-              boxShadow: '0 2px 4px rgba(0, 0, 0, 0.04)'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = '#FAFAFA';
-              e.currentTarget.style.boxShadow = '0 4px 8px rgba(0, 0, 0, 0.08)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = '#FFFFFF';
-              e.currentTarget.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.04)';
-            }}
-            onClick={() => void signIn("anonymous")}
-          >
-            Continue as Guest
-          </button>
+    <div className="flex items-center justify-center min-h-screen p-4">
+      <div className="w-full max-w-md rounded-2xl shadow-2xl bg-white p-6 md:p-8">
+        <div className="mb-6 text-center">
+          <Logo className="mx-auto mb-3 w-20 h-20 object-contain" />
+          <h1 className="text-lg md:text-xl font-bold text-gray-900 mb-1">دائرة صحة كركوك - قطاع كركوك الأول</h1>
+          <p className="text-xs text-gray-500">برمجة وتصميم: م. صيدلي علاء صالح احمد</p>
         </div>
+
+        <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">{isNew ? "إنشاء حساب" : "تسجيل الدخول"}</h2>
+
+        <form className="flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>
+          {isNew && (
+            <div>
+              <label className={LABEL} htmlFor="name">الاسم الكامل</label>
+              <input id="name" name="name" autoComplete="name" required minLength={2} className={INPUT} />
+            </div>
+          )}
+          <div>
+            <label className={LABEL} htmlFor="email">البريد الإلكتروني</label>
+            <input id="email" name="email" type="email" dir="ltr" autoComplete="email" required className={INPUT} />
+          </div>
+          <div>
+            <label className={LABEL} htmlFor="password">كلمة المرور</label>
+            <input
+              id="password" name="password" type="password" dir="ltr" required
+              minLength={isNew ? 8 : undefined}
+              autoComplete={isNew ? "new-password" : "current-password"}
+              className={INPUT}
+            />
+            {isNew && <p className="mt-1 text-xs text-gray-500 text-start">8 أحرف على الأقل</p>}
+          </div>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full px-4 py-3 rounded-lg font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-600 shadow-md hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {submitting ? "يرجى الانتظار..." : isNew ? "إنشاء الحساب" : "دخول"}
+          </button>
+        </form>
+
+        <p className="mt-4 text-center text-sm text-gray-600">
+          {isNew ? "لديك حساب؟ " : "ليس لديك حساب؟ "}
+          <button type="button" className="font-medium text-blue-600 hover:underline" onClick={() => setIsNew(!isNew)}>
+            {isNew ? "سجّل الدخول" : "أنشئ حساباً"}
+          </button>
+        </p>
       </div>
     </div>
   );

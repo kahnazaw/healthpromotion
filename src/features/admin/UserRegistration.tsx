@@ -1,6 +1,7 @@
+import AdminSetup from "@/features/admin/AdminSetup";
+import { SignOutButton } from "@/features/auth/SignOutButton";
 import Logo from "@/shared/components/Logo";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useMutation, useQuery } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -48,7 +49,7 @@ export default function UserRegistration() {
             </div>
             <h2 className="text-2xl font-bold text-gray-900 mb-4">طلبك قيد المراجعة</h2>
             <p className="text-gray-600 mb-6">
-              تم إرسال طلب التسجيل الخاص بك بنجاح. سيتم مراجعته من قبل المدير وستصلك إشعار بالنتيجة قريباً.
+              تم إرسال طلب التسجيل الخاص بك بنجاح. سيراجعه المدير، وتُفتح لك المنصة هنا فور الموافقة.
             </p>
             <div className="bg-blue-50 rounded-xl p-4 text-start">
               <p className="text-sm text-gray-700 mb-2">
@@ -60,6 +61,8 @@ export default function UserRegistration() {
                 </p>
               )}
             </div>
+            <AdminSetup />
+            <div className="mt-6"><SignOutButton /></div>
           </div>
         </div>
       );
@@ -85,6 +88,7 @@ export default function UserRegistration() {
             <p className="text-sm text-gray-500">
               يمكنك التواصل مع الإدارة للمزيد من المعلومات
             </p>
+            <div className="mt-6"><SignOutButton /></div>
           </div>
         </div>
       );
@@ -137,7 +141,7 @@ export default function UserRegistration() {
 
           <div className="bg-blue-50 rounded-xl p-4">
             <p className="text-sm text-gray-700 text-start">
-              <span className="font-semibold">ملاحظة:</span> سيتم مراجعة طلبك من قبل المدير وستصلك إشعار بالنتيجة.
+              <span className="font-semibold">ملاحظة:</span> سيراجع المدير طلبك وسيصلك إشعار بالنتيجة.
             </p>
           </div>
 
@@ -149,6 +153,8 @@ export default function UserRegistration() {
             {isSubmitting ? "جاري الإرسال..." : "إرسال الطلب"}
           </button>
         </form>
+        <AdminSetup />
+        <div className="mt-6 text-center"><SignOutButton /></div>
       </div>
     </div>
   );

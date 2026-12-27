@@ -1,9 +1,7 @@
 import Logo from "@/shared/components/Logo";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Id } from "@convex/_generated/dataModel";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -80,10 +78,22 @@ export default function DailyStatsForm() {
   // تحديد التاريخ الحالي كافتراضي
   const today = new Date();
   const [selectedDate, setSelectedDate] = useState(
-    today.toISOString().split("T")[0]
+    today.toLocaleDateString("en-CA")
   );
   const [selectedCenterId, setSelectedCenterId] = useState<Id<"healthCenters"> | null>(null);
   const [activeTab, setActiveTab] = useState<string>("");
+
+  // تقرير اليوم المحدد إن كان محفوظاً، حتى لا يستبدله الحفظ بأصفار
+  const savedReport = useQuery(
+    api.stats.getDailyReport,
+    selectedCenterId && selectedDate
+      ? { healthCenterId: selectedCenterId, submissionDate: new Date(selectedDate).setHours(0, 0, 0, 0) }
+      : "skip"
+  );
+  const isLoadingReport = selectedCenterId !== null && savedReport === undefined;
+  useEffect(() => {
+    reset({ ...getDefaultValues(), ...savedReport?.data });
+  }, [savedReport, selectedCenterId, selectedDate, activeTopics.length]);
 
   // تحديد المركز الصحي تلقائياً
   useEffect(() => {
@@ -123,6 +133,7 @@ export default function DailyStatsForm() {
   }
 
   const isAdmin = userProfile.role === "admin" || userProfile.role === "super_admin";
+  const hasOwnCenter = !isAdmin && centers.some((c) => c.name === userProfile.healthCenterName);
   const canSubmit = userProfile.role === "user" || isAdmin;
 
   if (!canSubmit) {
@@ -205,7 +216,6 @@ export default function DailyStatsForm() {
       });
 
       toast.success("تم إرسال التقرير بنجاح");
-      reset(); // إعادة تعيين النموذج بعد الإرسال
     } catch (error) {
       const message = error instanceof Error ? error.message : "حدث خطأ";
       toast.error(message);
@@ -428,7 +438,7 @@ export default function DailyStatsForm() {
               dir="ltr"
             />
           </div>
-          {isAdmin && (
+          {!hasOwnCenter && (
             <div className="flex-1 w-full sm:w-auto">
               <label className="block text-sm font-medium text-gray-700 mb-2 text-start">
                 المركز الصحي
@@ -449,7 +459,7 @@ export default function DailyStatsForm() {
               </select>
             </div>
           )}
-          {!isAdmin && selectedCenterId && (
+          {hasOwnCenter && (
             <div className="flex-1 w-full sm:w-auto">
               <label className="block text-sm font-medium text-gray-700 mb-2 text-start">
                 المركز الصحي
@@ -495,7 +505,7 @@ export default function DailyStatsForm() {
               type="button"
               variant="outline"
               onClick={handleSubmit(onSubmit)}
-              disabled={isSubmitting || !selectedCenterId}
+              disabled={isSubmitting || !selectedCenterId || isLoadingReport}
               className="w-full sm:w-auto"
             >
               {isSubmitting ? "جاري الحفظ..." : "حفظ كمسودة"}
@@ -503,7 +513,7 @@ export default function DailyStatsForm() {
             <Button
               type="button"
               onClick={handleSubmit(onSubmitFinal)}
-              disabled={isSubmitting || !selectedCenterId}
+              disabled={isSubmitting || !selectedCenterId || isLoadingReport}
               className="w-full sm:w-auto bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white"
             >
               {isSubmitting ? "جاري الإرسال..." : "إرسال التقرير"}

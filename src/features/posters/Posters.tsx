@@ -1,13 +1,11 @@
-import { useQuery, useMutation, useAction } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { Id } from "@convex/_generated/dataModel";
 
 export default function Posters() {
   const posters = useQuery(api.posters.list);
   const campaigns = useQuery(api.campaigns.list);
-  const generatePoster = useAction(api.posters.generateWithAI);
+  const generatePoster = useMutation(api.posters.generateWithAI);
   const deletePoster = useMutation(api.posters.remove);
   const updatePoster = useMutation(api.posters.update);
 
@@ -72,7 +70,7 @@ export default function Posters() {
   const handleDownload = (imageUrl: string, title: string) => {
     const link = document.createElement('a');
     link.href = imageUrl;
-    link.download = `${title}.png`;
+    link.download = `${title}.jpg`;
     link.target = '_blank';
     document.body.appendChild(link);
     link.click();
@@ -106,7 +104,7 @@ export default function Posters() {
           <div>
             <h3 className="font-bold text-gray-900 mb-2 text-start">توليد بوسترات بالذكاء الاصطناعي</h3>
             <p className="text-sm text-gray-600 text-start">
-              استخدم تقنية DALL-E 3 من OpenAI لتوليد بوسترات توعوية احترافية بناءً على وصفك. 
+              يولّد الذكاء الاصطناعي بوسترات توعوية احترافية بناءً على وصفك. 
               كل بوستر يتم تصميمه خصيصاً ليناسب حملتك الصحية!
             </p>
           </div>

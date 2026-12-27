@@ -1,8 +1,6 @@
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Id } from "@convex/_generated/dataModel";
 
 export default function Campaigns() {
   const campaigns = useQuery(api.campaigns.list);
@@ -47,7 +45,7 @@ export default function Campaigns() {
     }
   };
 
-  const handleStatusChange = async (id: Id<"campaigns">, status: string) => {
+  const handleStatusChange = async (id: Id<"campaigns">, status: "planned" | "active" | "completed") => {
     try {
       await updateStatus({ id, status });
       toast.success("تم تحديث حالة الحملة");
@@ -238,7 +236,7 @@ export default function Campaigns() {
               <div className="flex gap-2">
                 <select
                   value={campaign.status}
-                  onChange={(e) => handleStatusChange(campaign._id, e.target.value)}
+                  onChange={(e) => handleStatusChange(campaign._id, e.target.value as typeof campaign.status)}
                   className="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium text-start"
                 >
                   <option value="planned">مخططة</option>

@@ -3,24 +3,14 @@
 ## 📁 هيكل المجلدات
 
 ```
-├── convex/                    # Backend (Convex)
-│   ├── _generated/           # ملفات Convex المولدة تلقائياً
-│   ├── constants.ts          # الثوابت المشتركة
-│   ├── schema.ts             # تعريفات قاعدة البيانات
-│   ├── auth.ts               # المصادقة
-│   ├── stats.ts              # الإحصائيات اليومية
-│   ├── weeklyStats.ts        # الإحصائيات الأسبوعية
-│   ├── monthlyStats.ts       # الإحصائيات الشهرية
-│   ├── statCategories.ts     # إدارة التصنيفات
-│   ├── statTopics.ts         # إدارة المواضيع
-│   ├── userManagement.ts     # إدارة المستخدمين
-│   ├── healthCenters.ts     # المراكز الصحية
-│   ├── campaigns.ts          # الحملات الصحية
-│   ├── activities.ts          # الأنشطة
-│   ├── posters.ts            # البوسترات
-│   ├── notifications.ts       # الإشعارات
-│   ├── dashboard.ts          # لوحة التحكم
-│   └── managerAnalytics.ts   # تحليلات المدير
+├── netlify/
+│   ├── database/migrations/  # جداول قاعدة البيانات وبياناتها الأولية
+│   └── functions/            # rpc (كل العمليات)، auth، me، poster-image
+├── server/
+│   ├── handlers/             # منطق كل قسم، وكل دالة تحدد من يحق له استدعاؤها
+│   ├── rpc.ts                # الصلاحيات
+│   ├── auth.ts               # كلمات المرور والجلسات
+│   └── db.ts                 # الوصول إلى قاعدة البيانات
 │
 ├── src/
 │   ├── app/                  # نقطة الدخول الرئيسية
@@ -111,7 +101,7 @@
 
 ### 3. Separation of Concerns
 - **Frontend**: `src/features/` و `src/shared/`
-- **Backend**: `convex/`
+- **Backend**: `netlify/functions/` و `server/`
 - **UI Components**: `src/components/ui/`
 - **Utilities**: `src/lib/`
 
@@ -139,9 +129,9 @@ import { formatDateArabic } from "../../shared/utils";
 import { exportToExcel } from "../../lib/exportToExcel";
 ```
 
-### من convex
+### بيانات الخادم
 ```typescript
-import { api } from "../../convex/_generated/api";
+import { api, useMutation, useQuery } from "@/lib/api";
 ```
 
 ## 🔧 إضافة ميزة جديدة
@@ -149,11 +139,11 @@ import { api } from "../../convex/_generated/api";
 1. إنشاء مجلد جديد في `src/features/`
 2. إضافة المكونات والملفات ذات الصلة
 3. إذا كانت هناك أنواع أو ثوابت مشتركة، أضفها في `shared/`
-4. استخدم `convex/` للوظائف الخلفية
+4. أضف دوال الخادم في `server/handlers/`
 
 ## 📝 ملاحظات مهمة
 
-- **لا تضع ملفات في `src/app/`** - هذا المجلد محجوز للملف الرئيسي فقط
+- **`src/app/`** لهيكل التطبيق فقط: القائمة والصفحات
 - **استخدم `shared/` للكود المشترك** - لا تكرر الكود
 - **حافظ على البنية الهرمية** - كل ميزة في مجلدها
 - **استخدم TypeScript types** - من `shared/types/` عندما يكون ذلك ممكناً

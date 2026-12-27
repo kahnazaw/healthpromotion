@@ -1,15 +1,13 @@
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
-import { Id } from "@convex/_generated/dataModel";
 
 export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   
-  const notifications = useQuery(api.notifications.list);
-  const unreadCount = useQuery(api.notifications.unreadCount);
+  const notifications = useQuery(api.notifications.list, {}, { refetchInterval: 60_000 });
+  const unreadCount = useQuery(api.notifications.unreadCount, {}, { refetchInterval: 60_000 });
   const markAsRead = useMutation(api.notifications.markAsRead);
   const markAllAsRead = useMutation(api.notifications.markAllAsRead);
   const removeNotification = useMutation(api.notifications.remove);

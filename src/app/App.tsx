@@ -1,10 +1,9 @@
-import { api } from "@convex/_generated/api";
-import { AuthLoading, Authenticated, Unauthenticated, useQuery } from "convex/react";
 import { Menu } from "lucide-react";
 import { Suspense, useState } from "react";
 import { Toaster } from "sonner";
 import UserRegistration from "@/features/admin/UserRegistration";
 import { SignInForm } from "@/features/auth/SignInForm";
+import { api, useAuth, useQuery } from "@/lib/api";
 import Logo from "@/shared/components/Logo";
 import NotificationBell from "@/shared/components/NotificationBell";
 import { pageTitle, type PageId } from "./navigation";
@@ -22,9 +21,9 @@ function Loading({ fullScreen = false }: { fullScreen?: boolean }) {
   );
 }
 
-function Workspace() {
-  const user = useQuery(api.auth.loggedInUser);
-  const profile = useQuery(api.userManagement.getCurrentUserProfile);
+function Workspace({ userName }: { userName: string }) {
+  // Checked again regularly, so that an approval shows without reloading the page
+  const profile = useQuery(api.userManagement.getCurrentUserProfile, {}, { refetchInterval: 30_000 });
   const [currentPage, setCurrentPage] = useState<PageId>("landing");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -45,7 +44,7 @@ function Workspace() {
         currentPage={currentPage}
         onNavigate={navigate}
         role={profile.role}
-        userName={user?.name}
+        userName={userName}
       />
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <header className="bg-white border-b border-gray-200 px-4 sm:px-6 md:px-8 py-4 flex items-center justify-between">
@@ -73,18 +72,11 @@ function Workspace() {
 }
 
 export default function App() {
+  const { user, isLoading } = useAuth();
   return (
     <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
       <Toaster position="top-center" richColors />
-      <AuthLoading>
-        <Loading fullScreen />
-      </AuthLoading>
-      <Unauthenticated>
-        <SignInForm />
-      </Unauthenticated>
-      <Authenticated>
-        <Workspace />
-      </Authenticated>
+      {isLoading ? <Loading fullScreen /> : user ? <Workspace userName={user.name} /> : <SignInForm />}
     </main>
   );
 }

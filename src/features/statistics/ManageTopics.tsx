@@ -1,8 +1,6 @@
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Id } from "@convex/_generated/dataModel";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 

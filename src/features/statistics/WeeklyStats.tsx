@@ -1,8 +1,6 @@
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Id } from "@convex/_generated/dataModel";
 import * as XLSX from "xlsx";
 
 export default function WeeklyStats() {
@@ -25,7 +23,7 @@ export default function WeeklyStats() {
   const submit = useMutation(api.weeklyStats.submit);
   const remove = useMutation(api.weeklyStats.remove);
 
-  const [formData, setFormData] = useState({
+  const emptyForm = {
     awarenessActivities: 0,
     healthScreenings: 0,
     vaccinations: 0,
@@ -34,7 +32,14 @@ export default function WeeklyStats() {
     beneficiaries: 0,
     distributedMaterials: 0,
     notes: "",
-  });
+  };
+  const [formData, setFormData] = useState(emptyForm);
+
+  // يفتح النموذج بالبيانات المحفوظة، حتى لا يستبدلها الحفظ بأصفار
+  const openForm = () => {
+    setFormData({ ...emptyForm, ...(currentStats ? JSON.parse(currentStats.data) : {}) });
+    setShowForm(true);
+  };
 
   function getWeekNumber(date: Date) {
     const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -190,7 +195,7 @@ export default function WeeklyStats() {
             <input
               type="number"
               min="1"
-              max="52"
+              max="53"
               value={selectedWeek}
               onChange={(e) => setSelectedWeek(parseInt(e.target.value))}
               className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
@@ -200,8 +205,9 @@ export default function WeeklyStats() {
 
         {selectedCenter && (
           <button
-            onClick={() => setShowForm(true)}
-            className="mt-4 w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all"
+            onClick={openForm}
+            disabled={currentStats === undefined || currentStats?.status === "approved"}
+            className="mt-4 w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:shadow-lg transition-all disabled:opacity-50"
           >
             {currentStats ? "تعديل الإحصائيات" : "إضافة إحصائيات جديدة"}
           </button>

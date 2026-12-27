@@ -1,6 +1,5 @@
 import Logo from "@/shared/components/Logo";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useQuery } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -18,7 +17,6 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { exportConsolidatedMonthlyReport } from "@/lib/dailyStatsExporter";
 import { exportToExcel, exportStatsToExcel } from "@/lib/exportToExcel";
 import { Download } from "lucide-react";
 
@@ -29,15 +27,9 @@ export default function ManagerDashboard() {
   
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [isExporting, setIsExporting] = useState(false);
   const [isExportingOfficial, setIsExportingOfficial] = useState(false);
   const [isExportingSimplified, setIsExportingSimplified] = useState(false);
   
-  const consolidatedReport = useQuery(
-    api.stats.getConsolidatedMonthlyReport,
-    { month: selectedMonth, year: selectedYear }
-  );
-
   // Get aggregated stats for official report
   const aggregatedStats = useQuery(
     api.stats.getAggregatedStats,
@@ -75,30 +67,6 @@ export default function ManagerDashboard() {
   }
 
   const COLORS = ["#3B82F6", "#8B5CF6", "#10B981", "#F59E0B", "#EF4444"];
-
-  const handleExport = async () => {
-    if (!consolidatedReport || !consolidatedReport.consolidated) {
-      toast.error("لا توجد بيانات للتصدير");
-      return;
-    }
-
-    setIsExporting(true);
-    try {
-      exportConsolidatedMonthlyReport(
-        consolidatedReport.consolidated,
-        selectedMonth,
-        selectedYear,
-        consolidatedReport.totalCenters,
-        consolidatedReport.totalReports
-      );
-      toast.success("تم تصدير الإحصائية الموحدة بنجاح");
-    } catch (error) {
-      toast.error("حدث خطأ أثناء التصدير");
-      console.error(error);
-    } finally {
-      setIsExporting(false);
-    }
-  };
 
   const handleExportOfficialReport = async () => {
     if (!aggregatedStats || !aggregatedStats.aggregated || Object.keys(aggregatedStats.aggregated).length === 0) {
@@ -265,30 +233,13 @@ export default function ManagerDashboard() {
                 </>
               )}
             </button>
-            <button
-              onClick={handleExport}
-              disabled={isExporting || !consolidatedReport || !consolidatedReport.consolidated}
-              className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-semibold rounded-xl hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-            >
-              {isExporting ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>جاري التصدير...</span>
-                </>
-              ) : (
-                <>
-                  <span>📊</span>
-                  <span>تصدير الإحصائية الموحدة للقطاع</span>
-                </>
-              )}
-            </button>
           </div>
         </div>
-        {consolidatedReport && (
+        {aggregatedStats && (
           <div className="mt-4 text-sm text-gray-600 text-start">
             <p>
-              عدد المراكز: <span className="font-semibold">{consolidatedReport.totalCenters}</span> | 
-              عدد التقارير: <span className="font-semibold">{consolidatedReport.totalReports}</span>
+              عدد المراكز: <span className="font-semibold">{aggregatedStats.totalCenters}</span> | 
+              عدد التقارير: <span className="font-semibold">{aggregatedStats.totalReports}</span>
             </p>
           </div>
         )}

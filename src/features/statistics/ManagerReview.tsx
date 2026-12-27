@@ -1,13 +1,11 @@
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Id } from "@convex/_generated/dataModel";
 import * as XLSX from "xlsx";
 
 export default function ManagerReview() {
   const [activeTab, setActiveTab] = useState<"weekly" | "monthly">("weekly");
-  const [statusFilter, setStatusFilter] = useState<string>("submitted");
+  const [statusFilter, setStatusFilter] = useState<"" | "submitted" | "approved" | "rejected">("submitted");
 
   const weeklyStats = useQuery(api.weeklyStats.listAll, { status: statusFilter });
   const monthlyStats = useQuery(api.monthlyStats.listAll, { status: statusFilter });
@@ -154,7 +152,7 @@ export default function ManagerReview() {
         <label className="block text-sm font-medium text-gray-700 mb-2 text-start">تصفية حسب الحالة</label>
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
           className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
         >
           <option value="">الكل</option>

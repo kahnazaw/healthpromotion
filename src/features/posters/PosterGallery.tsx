@@ -1,8 +1,6 @@
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { Id } from "@convex/_generated/dataModel";
 
 export default function PosterGallery() {
   const featuredPosters = useQuery(api.posterFeatures.listFeatured);
@@ -39,10 +37,10 @@ export default function PosterGallery() {
       navigator.share({
         title: poster.title,
         text: poster.description,
-        url: poster.imageUrl,
+        url: new URL(poster.imageUrl, location.origin).href,
       });
     } else {
-      navigator.clipboard.writeText(poster.imageUrl);
+      navigator.clipboard.writeText(new URL(poster.imageUrl, location.origin).href);
       toast.success("تم نسخ رابط البوستر!");
     }
   };
