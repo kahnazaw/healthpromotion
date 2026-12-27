@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { del, get, insert, one, patch, q } from "../db";
-import { sameSecret } from "../auth";
+import { createResetToken, sameSecret } from "../auth";
 import { notify, notifyAdmins } from "../notify";
 import { AppError, fn, none, text, uuid } from "../rpc";
 import type { UserProfile } from "../types";
@@ -99,6 +99,20 @@ export const userManagement = {
       });
       return null;
     }),
+
+  /** Admins can reset users, and only the super admin can reset other admins. */
+  createPasswordReset: fn("admin", z.object({ profileId: uuid }), async (ctx, { profileId }) => {
+    const profile = await notSuperAdmin(profileId);
+    if (profile.role === "admin" && ctx.profile?.role !== "super_admin")
+      throw new AppError("إعادة تعيين كلمة مرور مدير متاحة للمدير الافتراضي فقط", 403);
+    const token = await createResetToken(profile.userId);
+    await notify(profile.userId, {
+      title: "رابط تغيير كلمة المرور",
+      message: `أصدر ${ctx.user.name} رابطاً لتغيير كلمة مرورك. إن لم تطلبه فتواصل مع مدير النظام.`,
+      type: "warning",
+    });
+    return token;
+  }),
 
   deleteUser: fn("superAdmin", z.object({ profileId: uuid }), async (_ctx, { profileId }) => {
     await notSuperAdmin(profileId);

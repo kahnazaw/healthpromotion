@@ -1,6 +1,6 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
-import { checkOrigin, signIn, signOut, signUp } from "../../server/auth";
+import { checkOrigin, recoverAdmin, resetPassword, signIn, signOut, signUp } from "../../server/auth";
 import { readJson, respond } from "../../server/respond";
 import { AppError } from "../../server/rpc";
 
@@ -18,6 +18,13 @@ export default (req: Request, context: Context) =>
         break;
       case "sign-in":
         cookie = await signIn(req, z.object({ email, password: z.string().max(200) }).parse(await readJson(req)));
+        break;
+      case "reset":
+        cookie = await resetPassword(req, z.object({ token: z.string().max(200), password }).parse(await readJson(req)));
+        break;
+      case "recover-admin":
+        cookie = await recoverAdmin(req,
+          z.object({ email, code: z.string().max(200), password }).parse(await readJson(req)));
         break;
       case "sign-out":
         cookie = await signOut(req);

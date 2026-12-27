@@ -93,6 +93,8 @@ export function useAuth() {
     isLoading: isPending,
     signIn: (input: { email: string; password: string }) => act("sign-in", input),
     signUp: (input: { name: string; email: string; password: string }) => act("sign-up", input),
+    resetPassword: (input: { token: string; password: string }) => act("reset", input),
+    recoverAdmin: (input: { email: string; code: string; password: string }) => act("recover-admin", input),
     signOut: () => act("sign-out", {}),
   };
 }

@@ -1,79 +1,88 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/api";
-import Logo from "@/shared/components/Logo";
+import AuthCard, { Field, SubmitButton } from "./AuthCard";
 
-const INPUT =
-  "w-full px-4 py-3 rounded-lg bg-white border border-gray-200 shadow-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100";
-const LABEL = "block text-sm font-medium text-gray-700 mb-2 text-start";
+type Mode = "signIn" | "signUp" | "forgot" | "recoverAdmin";
+const TITLES: Record<Mode, string> = {
+  signIn: "تسجيل الدخول",
+  signUp: "إنشاء حساب",
+  forgot: "نسيت كلمة المرور؟",
+  recoverAdmin: "استعادة حساب مدير النظام",
+};
+const LINK = "text-sm font-medium text-blue-600 hover:underline";
 
 export function SignInForm() {
-  const { signIn, signUp } = useAuth();
-  const [isNew, setIsNew] = useState(false);
+  const { signIn, signUp, recoverAdmin } = useAuth();
+  const [mode, setMode] = useState<Mode>("signIn");
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const value = (key: string) => String(form.get(key) ?? "");
+    const credentials = { email: value("email"), password: value("password") };
     setSubmitting(true);
     try {
-      const credentials = { email: value("email"), password: value("password") };
-      await (isNew ? signUp({ name: value("name"), ...credentials }) : signIn(credentials));
+      if (mode === "signUp") await signUp({ name: value("name"), ...credentials });
+      else if (mode === "recoverAdmin") await recoverAdmin({ code: value("code"), ...credentials });
+      else await signIn(credentials);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "حدث خطأ");
       setSubmitting(false);
     }
   };
 
-  return (
-    <div className="flex items-center justify-center min-h-screen p-4">
-      <div className="w-full max-w-md rounded-2xl shadow-2xl bg-white p-6 md:p-8">
-        <div className="mb-6 text-center">
-          <Logo className="mx-auto mb-3 w-20 h-20 object-contain" />
-          <h1 className="text-lg md:text-xl font-bold text-gray-900 mb-1">دائرة صحة كركوك - قطاع كركوك الأول</h1>
-          <p className="text-xs text-gray-500">برمجة وتصميم: م. صيدلي علاء صالح احمد</p>
+  if (mode === "forgot") {
+    return (
+      <AuthCard title={TITLES.forgot}>
+        <div className="bg-blue-50 rounded-xl p-4 text-start text-gray-700 space-y-2">
+          <p>تواصل مع مدير النظام واطلب منه رابط تغيير كلمة المرور.</p>
+          <p className="text-sm">الرابط يعمل مرة واحدة خلال 24 ساعة، وتختار منه كلمة مرورك الجديدة بنفسك.</p>
         </div>
+        <div className="mt-6 flex justify-between">
+          <button type="button" className={LINK} onClick={() => setMode("signIn")}>العودة للدخول</button>
+          <button type="button" className={LINK} onClick={() => setMode("recoverAdmin")}>أنا مدير النظام</button>
+        </div>
+      </AuthCard>
+    );
+  }
 
-        <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">{isNew ? "إنشاء حساب" : "تسجيل الدخول"}</h2>
+  const choosing = mode !== "signIn";
+  return (
+    <AuthCard title={TITLES[mode]}>
+      <form key={mode} className="flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>
+        {mode === "signUp" && <Field label="الاسم الكامل" name="name" autoComplete="name" minLength={2} />}
+        <Field label="البريد الإلكتروني" name="email" type="email" autoComplete="email" />
+        {mode === "recoverAdmin" && (
+          <Field
+            label="رمز الطوارئ" name="code" autoComplete="off" dir="ltr"
+            hint="القيمة التي وضعتها في Netlify باسم ADMIN_RECOVERY_CODE"
+          />
+        )}
+        <Field
+          label={mode === "recoverAdmin" ? "كلمة المرور الجديدة" : "كلمة المرور"}
+          name="password" type="password"
+          autoComplete={choosing ? "new-password" : "current-password"}
+          minLength={choosing ? 8 : undefined}
+          hint={choosing ? "8 أحرف على الأقل" : undefined}
+        />
+        <SubmitButton submitting={submitting}>
+          {mode === "signUp" ? "إنشاء الحساب" : mode === "recoverAdmin" ? "حفظ والدخول" : "دخول"}
+        </SubmitButton>
+      </form>
 
-        <form className="flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>
-          {isNew && (
-            <div>
-              <label className={LABEL} htmlFor="name">الاسم الكامل</label>
-              <input id="name" name="name" autoComplete="name" required minLength={2} className={INPUT} />
-            </div>
-          )}
-          <div>
-            <label className={LABEL} htmlFor="email">البريد الإلكتروني</label>
-            <input id="email" name="email" type="email" dir="ltr" autoComplete="email" required className={INPUT} />
-          </div>
-          <div>
-            <label className={LABEL} htmlFor="password">كلمة المرور</label>
-            <input
-              id="password" name="password" type="password" dir="ltr" required
-              minLength={isNew ? 8 : undefined}
-              autoComplete={isNew ? "new-password" : "current-password"}
-              className={INPUT}
-            />
-            {isNew && <p className="mt-1 text-xs text-gray-500 text-start">8 أحرف على الأقل</p>}
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full px-4 py-3 rounded-lg font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-600 shadow-md hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {submitting ? "يرجى الانتظار..." : isNew ? "إنشاء الحساب" : "دخول"}
-          </button>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-gray-600">
-          {isNew ? "لديك حساب؟ " : "ليس لديك حساب؟ "}
-          <button type="button" className="font-medium text-blue-600 hover:underline" onClick={() => setIsNew(!isNew)}>
-            {isNew ? "سجّل الدخول" : "أنشئ حساباً"}
-          </button>
+      {mode === "signIn" && (
+        <p className="mt-4 text-center">
+          <button type="button" className={LINK} onClick={() => setMode("forgot")}>نسيت كلمة المرور؟</button>
         </p>
-      </div>
-    </div>
+      )}
+      <p className="mt-3 text-center text-sm text-gray-600">
+        {mode === "signIn" ? "ليس لديك حساب؟ " : mode === "signUp" ? "لديك حساب؟ " : ""}
+        <button type="button" className={LINK} onClick={() => setMode(mode === "signIn" ? "signUp" : "signIn")}>
+          {mode === "signIn" ? "أنشئ حساباً" : mode === "signUp" ? "سجّل الدخول" : "العودة للدخول"}
+        </button>
+      </p>
+    </AuthCard>
   );
 }

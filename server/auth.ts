@@ -81,6 +81,51 @@ export async function signIn(req: Request, input: { email: string; password: str
   return startSession(req, user._id);
 }
 
+/** Creates a one-time link token, which replaces any earlier one for this user. */
+export async function createResetToken(userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  await q(
+    `INSERT INTO "passwordResets" ("userId", "tokenHash", "expiresAt") VALUES ($1, $2, $3)
+     ON CONFLICT ("userId") DO UPDATE SET "tokenHash" = $2, "expiresAt" = $3`,
+    [userId, sha256(token), Date.now() + 86_400_000]);
+  return token;
+}
+
+/** Sets the password and signs the user out everywhere else. */
+async function changePassword(req: Request, userId: string, passwordHash: string) {
+  await q(`UPDATE users SET "passwordHash" = $2 WHERE "_id" = $1`, [userId, passwordHash]);
+  await q(`DELETE FROM sessions WHERE "userId" = $1`, [userId]);
+  await q(`DELETE FROM "passwordResets" WHERE "userId" = $1`, [userId]);
+  return startSession(req, userId);
+}
+
+export async function resetPassword(req: Request, input: { token: string; password: string }) {
+  const passwordHash = await hashPassword(input.password);
+  // Deleting the row is what uses up the link, so it works once even if opened twice together.
+  const reset = await one<{ userId: string }>(
+    `DELETE FROM "passwordResets" WHERE "tokenHash" = $1 AND "expiresAt" > $2 RETURNING "userId"`,
+    [sha256(input.token), Date.now()]);
+  if (!reset) throw new AppError("الرابط منتهي أو مستخدم، اطلب رابطاً جديداً من المدير", 410);
+  return changePassword(req, reset.userId, passwordHash);
+}
+
+/** For a super admin who is locked out. Off unless ADMIN_RECOVERY_CODE is set in Netlify. */
+export async function recoverAdmin(req: Request, input: { email: string; code: string; password: string }) {
+  const expected = process.env.ADMIN_RECOVERY_CODE;
+  const refused = new AppError("البريد أو رمز الطوارئ غير صحيح", 403);
+  if (!expected || expected.length < 12 || !sameSecret(input.code.trim(), expected)) throw refused;
+  const admin = await one<{ _id: string }>(
+    `SELECT u."_id" FROM users u JOIN "userProfiles" p ON p."userId" = u."_id"
+     WHERE u.email = $1 AND p.role = 'super_admin'`, [input.email]);
+  if (!admin) throw refused;
+  const passwordHash = await hashPassword(input.password);
+  const fresh = await one(
+    `INSERT INTO "usedRecoveryCodes" ("codeHash") VALUES ($1) ON CONFLICT DO NOTHING RETURNING "codeHash"`,
+    [sha256(expected)]);
+  if (!fresh) throw new AppError("استُخدم هذا الرمز سابقاً، ضع رمزاً جديداً في Netlify", 403);
+  return changePassword(req, admin._id, passwordHash);
+}
+
 export async function signOut(req: Request) {
   const token = readToken(req);
   if (token) await q(`DELETE FROM sessions WHERE "tokenHash" = $1`, [sha256(token)]);

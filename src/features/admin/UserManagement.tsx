@@ -1,6 +1,7 @@
 import { api, useQuery, useMutation, type Id } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "sonner";
+import ResetLinkModal from "./ResetLinkModal";
 
 export default function UserManagement() {
   const currentProfile = useQuery(api.userManagement.getCurrentUserProfile);
@@ -11,6 +12,17 @@ export default function UserManagement() {
   const rejectUser = useMutation(api.userManagement.rejectUser);
   const changeUserRole = useMutation(api.userManagement.changeUserRole);
   const deleteUser = useMutation(api.userManagement.deleteUser);
+  const createPasswordReset = useMutation(api.userManagement.createPasswordReset);
+  const [resetLink, setResetLink] = useState<{ userName: string; link: string } | null>(null);
+
+  const handleResetPassword = async (profileId: Id<"userProfiles">, userName: string) => {
+    try {
+      const token = await createPasswordReset({ profileId });
+      setResetLink({ userName, link: `${location.origin}/#reset=${token}` });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "حدث خطأ");
+    }
+  };
 
   const [activeTab, setActiveTab] = useState<"pending" | "all">("pending");
   const [rejectModal, setRejectModal] = useState<{ profileId: Id<"userProfiles">; userName: string } | null>(null);
@@ -261,6 +273,14 @@ export default function UserManagement() {
                     <td className="px-6 py-4 text-center">
                       {user.role !== "super_admin" && user.status === "approved" && (
                         <div className="flex items-center justify-center gap-2">
+                          {(user.role === "user" || currentProfile.role === "super_admin") && (
+                            <button
+                              onClick={() => void handleResetPassword(user._id, user.userName)}
+                              className="px-3 py-1 text-sm text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap"
+                            >
+                              كلمة المرور
+                            </button>
+                          )}
                           {currentProfile.role === "super_admin" && (
                             <>
                               <select
@@ -292,6 +312,8 @@ export default function UserManagement() {
           </div>
         </div>
       )}
+
+      {resetLink && <ResetLinkModal {...resetLink} onClose={() => setResetLink(null)} />}
 
       {/* Reject Modal */}
       {rejectModal && (

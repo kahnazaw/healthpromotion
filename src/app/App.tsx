@@ -2,6 +2,7 @@ import { Menu } from "lucide-react";
 import { Suspense, useState } from "react";
 import { Toaster } from "sonner";
 import UserRegistration from "@/features/admin/UserRegistration";
+import ResetPassword from "@/features/auth/ResetPassword";
 import { SignInForm } from "@/features/auth/SignInForm";
 import { api, useAuth, useQuery } from "@/lib/api";
 import Logo from "@/shared/components/Logo";
@@ -73,10 +74,16 @@ function Workspace({ userName }: { userName: string }) {
 
 export default function App() {
   const { user, isLoading } = useAuth();
+  // The token sits after "#", so it never reaches server logs
+  const [resetToken, setResetToken] = useState(() => new URLSearchParams(location.hash.slice(1)).get("reset"));
+  const leaveReset = () => {
+    history.replaceState(null, "", location.pathname);
+    setResetToken(null);
+  };
   return (
     <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
       <Toaster position="top-center" richColors />
-      {isLoading ? <Loading fullScreen /> : user ? <Workspace userName={user.name} /> : <SignInForm />}
+      {resetToken ? <ResetPassword token={resetToken} onDone={leaveReset} /> : isLoading ? <Loading fullScreen /> : user ? <Workspace userName={user.name} /> : <SignInForm />}
     </main>
   );
 }
