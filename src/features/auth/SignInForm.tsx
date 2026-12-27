@@ -1,4 +1,5 @@
 "use client";
+import Logo from "@/shared/components/Logo";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -59,18 +60,7 @@ export function SignInForm() {
           {/* شعار دائرة صحة كركوك */}
           <div className="mb-4 sm:mb-6 text-center">
             <div className="mx-auto mb-3 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center">
-              <img 
-                src="/kirkuk-logo.png" 
-                alt="شعار دائرة صحة كركوك"
-                className="w-16 h-16 sm:w-20 sm:h-20 object-contain"
-                onError={(e) => {
-                  // Fallback to the same logo URL used in Dashboard sidebar
-                  const target = e.target as HTMLImageElement;
-                  if (!target.src.includes("polished-pony-114.convex.cloud")) {
-                    target.src = "https://polished-pony-114.convex.cloud/api/storage/b69b6463-3c48-4960-9c5b-e58e96902f2e";
-                  }
-                }}
-              />
+              <Logo className="w-16 h-16 sm:w-20 sm:h-20 object-contain" />
             </div>
             <h1 className="text-base sm:text-lg md:text-xl font-bold mb-1" style={{ color: '#111827' }}>دائرة صحة كركوك - قطاع كركوك الأول</h1>
             <p className="text-xs hidden sm:block" style={{ color: '#6B7280' }}>برمجة وتصميم: م. صيدلي علاء صالح احمد</p>

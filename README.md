@@ -36,31 +36,26 @@
 
 ---
 
-## 🚀 البدء السريع
+## 🚀 النشر على Netlify
+
+1. من لوحة [Convex](https://dashboard.convex.dev): أنشئ مشروعاً، ثم Settings ← Production Deploy Key.
+2. في Netlify: اربط هذا المستودع، وأضف المفتاح في متغيرات البيئة باسم `CONVEX_DEPLOY_KEY`.
+3. شغّل `npx @convex-dev/auth --prod` مرة واحدة لتوليد مفاتيح تسجيل الدخول، مع `SITE_URL` = رابط الموقع.
+4. لتوليد البوسترات: أضف `OPENAI_API_KEY` في متغيرات بيئة Convex (لا في Netlify).
+
+لا تضع أي مفتاح داخل ملفات المستودع لأنه عام.
+
+## 🔑 الإعداد الأول
 
 ### 1. تعيين المدير الافتراضي (مرة واحدة فقط)
 
-بعد تسجيل الدخول لأول مرة، افتح Console المتصفح واكتب:
+أنشئ حسابك من الموقع، ثم من لوحة Convex ← Functions ← `userManagement:setSuperAdmin` شغّل الدالة بـ:
 
-```javascript
-// في Console المتصفح
-const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
-await convex.mutation(api.userManagement.setSuperAdmin, {});
+```json
+{ "email": "بريدك الذي سجلت به" }
 ```
 
-أو استخدم هذا الكود في أي مكان في التطبيق:
-
-```typescript
-import { useMutation } from "convex/react";
-import { api } from "../convex/_generated/api";
-
-const setSuperAdmin = useMutation(api.userManagement.setSuperAdmin);
-
-// اضغط على زر لتعيين نفسك كمدير افتراضي
-<button onClick={() => setSuperAdmin({})}>
-  تعييني كمدير افتراضي
-</button>
-```
+الدالة داخلية، ولا يمكن استدعاؤها من المتصفح.
 
 ### 2. تسجيل مستخدمين جدد
 

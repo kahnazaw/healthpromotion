@@ -1,8 +1,8 @@
 import { useQuery, useMutation } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Id } from "../../convex/_generated/dataModel";
+import { Id } from "@convex/_generated/dataModel";
 
 export default function UserManagement() {
   const currentProfile = useQuery(api.userManagement.getCurrentUserProfile);
@@ -18,7 +18,7 @@ export default function UserManagement() {
   const [rejectModal, setRejectModal] = useState<{ profileId: Id<"userProfiles">; userName: string } | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
-  const handleApprove = async (profileId: Id<"userProfiles">, role: string) => {
+  const handleApprove = async (profileId: Id<"userProfiles">, role: "admin" | "user") => {
     try {
       await approveUser({ profileId, role });
       toast.success("تمت الموافقة على المستخدم بنجاح");
@@ -45,7 +45,7 @@ export default function UserManagement() {
     }
   };
 
-  const handleChangeRole = async (profileId: Id<"userProfiles">, newRole: string) => {
+  const handleChangeRole = async (profileId: Id<"userProfiles">, newRole: "admin" | "user") => {
     try {
       await changeUserRole({ profileId, newRole });
       toast.success("تم تغيير الصلاحيات بنجاح");
@@ -267,7 +267,7 @@ export default function UserManagement() {
                             <>
                               <select
                                 value={user.role}
-                                onChange={(e) => handleChangeRole(user._id, e.target.value)}
+                                onChange={(e) => handleChangeRole(user._id, e.target.value as "admin" | "user")}
                                 className="px-3 py-1 text-sm border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
                               >
                                 <option value="user">مستخدم</option>

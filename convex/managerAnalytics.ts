@@ -1,11 +1,11 @@
 import { query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAdminUserId } from "./lib/access";
 
 // إحصائيات متقدمة للمدير
 export const getAnalytics = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getAdminUserId(ctx);
     if (!userId) {
       return null;
     }
@@ -93,7 +93,7 @@ export const getAnalytics = query({
 export const comparePerformance = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getAdminUserId(ctx);
     if (!userId) {
       return null;
     }
@@ -137,7 +137,7 @@ export const comparePerformance = query({
 export const getTrends = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getAdminUserId(ctx);
     if (!userId) {
       return null;
     }

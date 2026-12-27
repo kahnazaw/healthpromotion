@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getApprovedUserId, requireOwnerOrAdmin } from "./lib/access";
 
 // إنشاء حملة جديدة
 export const create = mutation({
@@ -13,7 +13,7 @@ export const create = mutation({
     targetAudience: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new Error("يجب تسجيل الدخول أولاً");
     }
@@ -46,7 +46,7 @@ export const create = mutation({
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -72,7 +72,7 @@ export const list = query({
 export const get = query({
   args: { id: v.id("campaigns") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return null;
     }
@@ -96,7 +96,7 @@ export const updateStatus = mutation({
     status: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new Error("يجب تسجيل الدخول أولاً");
     }
@@ -136,11 +136,14 @@ export const updateStatus = mutation({
 export const remove = mutation({
   args: { id: v.id("campaigns") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new Error("يجب تسجيل الدخول أولاً");
     }
 
+    const record = await ctx.db.get(args.id);
+    if (!record) return;
+    await requireOwnerOrAdmin(ctx, record.createdBy);
     await ctx.db.delete(args.id);
   },
 });
@@ -149,7 +152,7 @@ export const remove = mutation({
 export const stats = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return null;
     }

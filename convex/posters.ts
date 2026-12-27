@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { mutation, query, action } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { mutation, query, action, internalQuery } from "./_generated/server";
+import { getApprovedUserId } from "./lib/access";
 import { api, internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 
@@ -8,7 +8,7 @@ import { Id } from "./_generated/dataModel";
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -26,7 +26,7 @@ export const list = query({
 export const get = query({
   args: { id: v.id("posters") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return null;
     }
@@ -45,7 +45,7 @@ export const create = mutation({
     prompt: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new Error("يجب تسجيل الدخول أولاً");
     }
@@ -63,6 +63,15 @@ export const create = mutation({
   },
 });
 
+// Runs before the paid OpenAI call, since actions cannot read the database
+export const assertCanGenerate = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    if (!(await getApprovedUserId(ctx))) throw new Error("هذا الإجراء متاح للحسابات المعتمدة فقط");
+    return null;
+  },
+});
+
 // Action to generate poster using DALL-E 3
 export const generateWithAI = action({
   args: {
@@ -72,6 +81,8 @@ export const generateWithAI = action({
     style: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<{ posterId: Id<"posters">; imageUrl: string }> => {
+    await ctx.runQuery(internal.posters.assertCanGenerate, {});
+
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
       throw new Error("مفتاح OpenAI API غير متوفر. يرجى إضافته في إعدادات البيئة.");
@@ -137,7 +148,7 @@ Make it: Eye-catching, informative, and suitable for printing.`;
 export const remove = mutation({
   args: { id: v.id("posters") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new Error("يجب تسجيل الدخول أولاً");
     }
@@ -163,7 +174,7 @@ export const update = mutation({
     description: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new Error("يجب تسجيل الدخول أولاً");
     }

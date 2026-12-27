@@ -10,8 +10,6 @@ export const APP_DEVELOPER = "م. صيدلي علاء صالح احمد";
 
 // Logo URLs
 export const LOGO_URL = "/kirkuk-logo.png";
-export const LOGO_FALLBACK_URL =
-  "https://polished-pony-114.convex.cloud/api/storage/b69b6463-3c48-4960-9c5b-e58e96902f2e";
 
 // User Roles
 export const USER_ROLES = {

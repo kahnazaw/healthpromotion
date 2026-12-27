@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getApprovedUserId } from "./lib/access";
 import { internal } from "./_generated/api";
 
 // إضافة نشاط جديد
@@ -14,7 +14,7 @@ export const create = mutation({
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new Error("يجب تسجيل الدخول أولاً");
     }
@@ -45,7 +45,7 @@ export const create = mutation({
 export const listByCampaign = query({
   args: { campaignId: v.id("campaigns") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -64,7 +64,7 @@ export const listByCampaign = query({
 export const stats = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return null;
     }

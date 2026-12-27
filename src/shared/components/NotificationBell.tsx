@@ -1,8 +1,8 @@
 import { useQuery, useMutation } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
-import { Id } from "../../convex/_generated/dataModel";
+import { Id } from "@convex/_generated/dataModel";
 
 export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);

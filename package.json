@@ -1,5 +1,5 @@
 {
-  "name": "flex-template",
+  "name": "healthpromotion",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,7 +8,7 @@
     "dev:frontend": "vite --open",
     "dev:backend": "convex dev",
     "build": "vite build",
-    "lint": "tsc -p convex -noEmit --pretty false && tsc -p . -noEmit --pretty false && convex dev --once && vite build"
+    "typecheck": "tsc -p convex --noEmit && tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
     "@convex-dev/auth": "^0.0.80",

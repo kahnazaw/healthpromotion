@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getApprovedUserId } from "./lib/access";
 import { ConvexError } from "convex/values";
 
 // إنشاء موضوع جديد
@@ -13,7 +13,7 @@ export const create = mutation({
     description: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
@@ -56,7 +56,7 @@ export const listByCategory = query({
     includeInactive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -80,7 +80,7 @@ export const list = query({
     includeInactive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -118,7 +118,7 @@ export const list = query({
 export const get = query({
   args: { id: v.id("statTopics") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return null;
     }
@@ -140,7 +140,7 @@ export const update = mutation({
     description: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
@@ -173,7 +173,7 @@ export const update = mutation({
 export const remove = mutation({
   args: { id: v.id("statTopics") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }

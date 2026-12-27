@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAdminUserId, getApprovedUserId } from "./lib/access";
 
 // إنشاء مركز صحي جديد
 export const create = mutation({
@@ -10,7 +10,7 @@ export const create = mutation({
     phone: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new Error("يجب تسجيل الدخول أولاً");
     }
@@ -30,7 +30,7 @@ export const create = mutation({
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -44,7 +44,7 @@ export const list = query({
 export const get = query({
   args: { id: v.id("healthCenters") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return null;
     }
@@ -63,7 +63,7 @@ export const update = mutation({
     phone: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new Error("يجب تسجيل الدخول أولاً");
     }
@@ -82,9 +82,9 @@ export const update = mutation({
 export const remove = mutation({
   args: { id: v.id("healthCenters") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getAdminUserId(ctx);
     if (!userId) {
-      throw new Error("يجب تسجيل الدخول أولاً");
+      throw new Error("هذا الإجراء متاح للمدير فقط");
     }
 
     await ctx.db.delete(args.id);

@@ -1,14 +1,15 @@
+import Logo from "@/shared/components/Logo";
 import { useQuery, useMutation } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { useState } from "react";
 import { toast } from "sonner";
-import { SignOutButton } from "../SignOutButton";
-import NotificationBell from "./NotificationBell";
-import HealthCenters from "./HealthCenters";
-import Campaigns from "./Campaigns";
-import Activities from "./Activities";
-import Posters from "./Posters";
-import Reports from "./Reports";
+import { SignOutButton } from "@/features/auth/SignOutButton";
+import NotificationBell from "@/shared/components/NotificationBell";
+import HealthCenters from "@/features/health-centers/HealthCenters";
+import Campaigns from "@/features/campaigns/Campaigns";
+import Activities from "@/features/activities/Activities";
+import Posters from "@/features/posters/Posters";
+import Reports from "@/features/reports/Reports";
 
 type TabType = "dashboard" | "centers" | "campaigns" | "activities" | "posters" | "reports";
 
@@ -33,18 +34,7 @@ export default function Dashboard() {
         <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
           <div className="flex justify-between items-center h-14 sm:h-16">
             <div className="flex items-center gap-2 sm:gap-3">
-              <img 
-                src="/kirkuk-logo.png" 
-                alt="شعار دائرة صحة كركوك"
-                className="w-10 h-10 object-contain"
-                onError={(e) => {
-                  // Fallback to Convex storage URL if local file doesn't exist
-                  const target = e.target as HTMLImageElement;
-                  if (!target.src.includes("polished-pony-114.convex.cloud")) {
-                    target.src = "https://polished-pony-114.convex.cloud/api/storage/b69b6463-3c48-4960-9c5b-e58e96902f2e";
-                  }
-                }}
-              />
+              <Logo className="w-10 h-10 object-contain" />
               <div>
                 <h1 className="text-sm sm:text-base md:text-lg lg:text-xl font-bold text-gray-900 text-start">دائرة صحة كركوك - قطاع كركوك الأول</h1>
               </div>
@@ -85,18 +75,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 md:gap-6">
               <div className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-5 md:p-6 shadow-lg hover:shadow-xl transition-shadow">
                 <div className="flex items-center justify-between mb-3 sm:mb-4">
-                  <img 
-                    src="/kirkuk-logo.png" 
-                    alt="شعار دائرة صحة كركوك"
-                    className="w-10 h-10 sm:w-12 sm:h-12 object-contain"
-                    onError={(e) => {
-                      // Fallback to Convex storage URL if local file doesn't exist
-                      const target = e.target as HTMLImageElement;
-                      if (!target.src.includes("polished-pony-114.convex.cloud")) {
-                        target.src = "https://polished-pony-114.convex.cloud/api/storage/b69b6463-3c48-4960-9c5b-e58e96902f2e";
-                      }
-                    }}
-                  />
+                  <Logo className="w-10 h-10 sm:w-12 sm:h-12 object-contain" />
                   <span className="text-2xl sm:text-3xl font-bold text-gray-900">{stats?.healthCenters.total || 0}</span>
                 </div>
                 <h3 className="text-start text-sm sm:text-base font-semibold text-gray-900 mb-1">المراكز الصحية</h3>

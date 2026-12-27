@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAdminUserId, getApprovedUserId, requireOwnerOrAdmin } from "./lib/access";
 import { ConvexError } from "convex/values";
 
 // إنشاء أو تحديث إحصائيات أسبوعية
@@ -12,7 +12,7 @@ export const createOrUpdate = mutation({
     data: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
@@ -50,7 +50,7 @@ export const createOrUpdate = mutation({
 export const submit = mutation({
   args: { id: v.id("weeklyStats") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
@@ -87,9 +87,9 @@ export const review = mutation({
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getAdminUserId(ctx);
     if (!userId) {
-      throw new ConvexError("يجب تسجيل الدخول أولاً");
+      throw new ConvexError("هذا الإجراء متاح للمدير فقط");
     }
 
     await ctx.db.patch(args.id, {
@@ -121,7 +121,7 @@ export const get = query({
     healthCenterId: v.id("healthCenters"),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return null;
     }
@@ -146,7 +146,7 @@ export const listByCenter = query({
     healthCenterId: v.id("healthCenters"),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -165,7 +165,7 @@ export const listByCenter = query({
 export const listSubmitted = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getAdminUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -186,7 +186,7 @@ export const listAll = query({
     status: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getAdminUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -213,11 +213,14 @@ export const listAll = query({
 export const remove = mutation({
   args: { id: v.id("weeklyStats") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
 
+    const record = await ctx.db.get(args.id);
+    if (!record) return;
+    await requireOwnerOrAdmin(ctx, record.createdBy);
     await ctx.db.delete(args.id);
   },
 });

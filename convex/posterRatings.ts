@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getApprovedUserId } from "./lib/access";
 import { ConvexError } from "convex/values";
 
 // Mutation to rate a poster
@@ -10,7 +10,7 @@ export const rate = mutation({
     rating: v.number(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
@@ -55,7 +55,7 @@ export const rate = mutation({
 export const getUserRating = query({
   args: { posterId: v.id("posters") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return null;
     }

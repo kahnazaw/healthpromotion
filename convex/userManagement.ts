@@ -1,7 +1,11 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { getApprovedUserId } from "./lib/access";
 import { ConvexError } from "convex/values";
+
+// لا يمكن منح دور المدير الافتراضي من الواجهة
+const assignableRole = v.union(v.literal("admin"), v.literal("user"));
 
 // إنشاء ملف تعريف للمستخدم الجديد
 export const createUserProfile = mutation({
@@ -79,7 +83,7 @@ export const getCurrentUserProfile = query({
 export const getPendingRequests = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -118,10 +122,10 @@ export const getPendingRequests = query({
 export const approveUser = mutation({
   args: {
     profileId: v.id("userProfiles"),
-    role: v.string(), // "admin" or "user"
+    role: assignableRole,
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
@@ -139,6 +143,9 @@ export const approveUser = mutation({
     const profile = await ctx.db.get(args.profileId);
     if (!profile) {
       throw new ConvexError("الملف التعريفي غير موجود");
+    }
+    if (profile.status !== "pending") {
+      throw new ConvexError("تمت معالجة هذا الطلب مسبقاً");
     }
 
     // تحديث الملف التعريفي
@@ -169,7 +176,7 @@ export const rejectUser = mutation({
     reason: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
@@ -187,6 +194,9 @@ export const rejectUser = mutation({
     const profile = await ctx.db.get(args.profileId);
     if (!profile) {
       throw new ConvexError("الملف التعريفي غير موجود");
+    }
+    if (profile.status !== "pending") {
+      throw new ConvexError("تمت معالجة هذا الطلب مسبقاً");
     }
 
     // تحديث الملف التعريفي
@@ -214,7 +224,7 @@ export const rejectUser = mutation({
 export const getAllUsers = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -250,10 +260,10 @@ export const getAllUsers = query({
 export const changeUserRole = mutation({
   args: {
     profileId: v.id("userProfiles"),
-    newRole: v.string(),
+    newRole: assignableRole,
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
@@ -301,7 +311,7 @@ export const deleteUser = mutation({
     profileId: v.id("userProfiles"),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       throw new ConvexError("يجب تسجيل الدخول أولاً");
     }
@@ -332,58 +342,29 @@ export const deleteUser = mutation({
   },
 });
 
-// تعيين المدير الافتراضي (يتم تشغيله مرة واحدة فقط)
-export const setSuperAdmin = mutation({
-  args: {},
-  handler: async (ctx) => {
-    // TEMPORARY: Bypass authentication for initial setup
-    // Find user by email directly
-    const targetEmail = "admin@health.com";
-    
-    // Query all users to find the one with matching email
-    const allUsers = await ctx.db.query("users").collect();
-    const targetUser = allUsers.find((user) => user.email === targetEmail);
-    
-    if (!targetUser) {
-      throw new ConvexError(`لم يتم العثور على مستخدم بالبريد الإلكتروني: ${targetEmail}`);
-    }
-    
-    const userId = targetUser._id;
-
-    // التحقق من عدم وجود مدير افتراضي
-    const existingSuperAdmin = await ctx.db
+// تعيين المدير الافتراضي، مرة واحدة، من لوحة Convex فقط (دالة داخلية لا تصلها المتصفحات)
+export const setSuperAdmin = internalMutation({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
       .query("userProfiles")
       .withIndex("by_role", (q) => q.eq("role", "super_admin"))
       .first();
+    if (existing) throw new ConvexError("يوجد مدير افتراضي بالفعل");
 
-    if (existingSuperAdmin) {
-      throw new ConvexError("يوجد مدير افتراضي بالفعل");
-    }
-
-    // التحقق من وجود ملف تعريف للمستخدم
-    const existingProfile = await ctx.db
-      .query("userProfiles")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
+    const user = await ctx.db
+      .query("users")
+      .withIndex("email", (q) => q.eq("email", args.email))
       .first();
+    if (!user) throw new ConvexError(`لا يوجد مستخدم بالبريد: ${args.email}`);
 
-    if (existingProfile) {
-      // تحديث الملف الموجود
-      await ctx.db.patch(existingProfile._id, {
-        role: "super_admin",
-        status: "approved",
-        approvedAt: Date.now(),
-      });
-    } else {
-      // إنشاء ملف جديد
-      await ctx.db.insert("userProfiles", {
-        userId,
-        role: "super_admin",
-        healthCenterName: "الإدارة العامة",
-        status: "approved",
-        approvedAt: Date.now(),
-      });
-    }
-
+    const approved = { role: "super_admin", status: "approved", approvedAt: Date.now() };
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .first();
+    if (profile) await ctx.db.patch(profile._id, approved);
+    else await ctx.db.insert("userProfiles", { userId: user._id, healthCenterName: "الإدارة العامة", ...approved });
     return null;
   },
 });

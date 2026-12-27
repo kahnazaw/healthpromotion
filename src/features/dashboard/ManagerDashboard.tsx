@@ -1,5 +1,6 @@
+import Logo from "@/shared/components/Logo";
 import { useQuery, useMutation } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -17,8 +18,8 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { exportConsolidatedMonthlyReport } from "../../lib/dailyStatsExporter";
-import { exportToExcel, exportStatsToExcel } from "../../lib/exportToExcel";
+import { exportConsolidatedMonthlyReport } from "@/lib/dailyStatsExporter";
+import { exportToExcel, exportStatsToExcel } from "@/lib/exportToExcel";
 import { Download } from "lucide-react";
 
 export default function ManagerDashboard() {
@@ -296,18 +297,7 @@ export default function ManagerDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
         <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 text-white shadow-xl">
           <div className="flex items-center justify-between mb-2">
-            <img 
-              src="/kirkuk-logo.png" 
-              alt="شعار دائرة صحة كركوك" 
-              className="w-12 h-12 object-contain"
-              onError={(e) => {
-                // Fallback to Convex storage URL if local file doesn't exist
-                const target = e.target as HTMLImageElement;
-                if (!target.src.includes("polished-pony-114.convex.cloud")) {
-                  target.src = "https://polished-pony-114.convex.cloud/api/storage/b69b6463-3c48-4960-9c5b-e58e96902f2e";
-                }
-              }}
-            />
+            <Logo className="w-12 h-12 object-contain" />
             <span className="text-sm opacity-80">المراكز</span>
           </div>
           <p className="text-4xl font-bold mb-1">{analytics.summary.totalCenters}</p>

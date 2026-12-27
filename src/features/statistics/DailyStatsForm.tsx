@@ -1,14 +1,15 @@
+import Logo from "@/shared/components/Logo";
 import { useQuery, useMutation } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Id } from "../../convex/_generated/dataModel";
+import { Id } from "@convex/_generated/dataModel";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
-import { Input } from "./ui/input";
-import { Button } from "./ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 // تعريف schema للتحقق - ديناميكي
 const subItemSchema = z.object({
@@ -400,17 +401,7 @@ export default function DailyStatsForm() {
       {/* Header with Logo and Title */}
       <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6">
         <div className="flex flex-col items-center gap-4">
-          <img
-            src="/kirkuk-logo.png"
-            alt="شعار دائرة صحة كركوك"
-            className="w-20 h-20 sm:w-24 sm:h-24 object-contain"
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              if (!target.src.includes("polished-pony-114.convex.cloud")) {
-                target.src = "https://polished-pony-114.convex.cloud/api/storage/b69b6463-3c48-4960-9c5b-e58e96902f2e";
-              }
-            }}
-          />
+          <Logo className="w-20 h-20 sm:w-24 sm:h-24 object-contain" />
           <div className="text-center">
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
               استمارة الإحصاء اليومي

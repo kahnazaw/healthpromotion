@@ -1,6 +1,6 @@
 // Service Worker for دائرة صحة كركوك PWA
-const CACHE_NAME = 'kirkuk-health-v1';
-const RUNTIME_CACHE = 'kirkuk-health-runtime-v1';
+const CACHE_NAME = 'kirkuk-health-v2';
+const RUNTIME_CACHE = 'kirkuk-health-runtime-v2';
 
 const urlsToCache = [
   '/',
@@ -53,6 +53,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Pages come from the network first, so a new release shows at once
+  if (event.request.mode === 'navigate') {
+    event.respondWith(fetch(event.request).catch(() => caches.match('/index.html')));
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request)
       .then((cachedResponse) => {
@@ -85,8 +91,7 @@ self.addEventListener('fetch', (event) => {
             if (event.request.mode === 'navigate') {
               return caches.match('/index.html');
             }
-          })
-        );
+          });
       })
   );
 });

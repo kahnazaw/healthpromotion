@@ -61,7 +61,6 @@
 │   │   └── admin/           # إدارة النظام
 │   │       ├── UserManagement.tsx
 │   │       ├── UserRegistration.tsx
-│   │       └── SuperAdminSetup.tsx
 │   │
 │   ├── shared/              # الكود المشترك
 │   │   ├── components/      # مكونات مشتركة

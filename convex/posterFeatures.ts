@@ -1,15 +1,15 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAdminUserId, getApprovedUserId } from "./lib/access";
 import { ConvexError } from "convex/values";
 
 // Mutation to toggle pin status
 export const togglePin = mutation({
   args: { id: v.id("posters") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getAdminUserId(ctx);
     if (!userId) {
-      throw new ConvexError("يجب تسجيل الدخول أولاً");
+      throw new ConvexError("هذا الإجراء متاح للمدير فقط");
     }
 
     const poster = await ctx.db.get(args.id);
@@ -27,7 +27,7 @@ export const togglePin = mutation({
 export const listFeatured = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }
@@ -46,7 +46,7 @@ export const listFeatured = query({
 export const listTopRated = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getApprovedUserId(ctx);
     if (!userId) {
       return [];
     }

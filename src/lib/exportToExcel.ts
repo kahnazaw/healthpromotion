@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import { Id } from "../../convex/_generated/dataModel";
+import { Id } from "@convex/_generated/dataModel";
 
 // Interface for aggregated data from getAggregatedStats
 interface AggregatedData {

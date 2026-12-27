@@ -1,5 +1,6 @@
+import Logo from "@/shared/components/Logo";
 import { useMutation, useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -97,18 +98,7 @@ export default function UserRegistration() {
       <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8">
         <div className="text-center mb-8">
           <div className="w-20 h-20 flex items-center justify-center mx-auto mb-4">
-            <img 
-              src="/kirkuk-logo.png" 
-              alt="شعار دائرة صحة كركوك"
-              className="w-20 h-20 object-contain"
-              onError={(e) => {
-                // Fallback to Convex storage URL if local file doesn't exist
-                const target = e.target as HTMLImageElement;
-                if (!target.src.includes("polished-pony-114.convex.cloud")) {
-                  target.src = "https://polished-pony-114.convex.cloud/api/storage/b69b6463-3c48-4960-9c5b-e58e96902f2e";
-                }
-              }}
-            />
+            <Logo className="w-20 h-20 object-contain" />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-4">دائرة صحة كركوك - قطاع كركوك الأول</h1>
           <h2 className="text-3xl font-bold text-gray-900 mb-2">إكمال التسجيل</h2>
